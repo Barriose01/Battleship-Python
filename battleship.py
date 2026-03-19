@@ -1,13 +1,12 @@
 #8X8 BATTLESHIP WITH 5 SHIPS EACH
 import random as rd
 import time
-full_squares = []
+attack_board = []
 clean_squares = []
 available_squares_pc = []
-available_squares_user = []
+defensive_board_user = []
 player_positions = []
 pc_positions = []
-
 
 def welcome():
     while True:
@@ -44,10 +43,10 @@ def generate_squares():
         #CONVERT NUMBERS TO ALPHABETICAL LETTERS IN ORDER 
         letter = chr(ord('A') + i - 1)
         for j in range(1,9):
-            full_squares.append(letter + str(j))
+            attack_board.append(letter + str(j))
             clean_squares.append(letter + str(j))
             available_squares_pc.append(letter + str(j))
-            available_squares_user.append(letter + str(j))
+            defensive_board_user.append(letter + str(j))
 
 #Function to select the positios of the ships
 def generate_positions_user():
@@ -64,7 +63,7 @@ def generate_positions_user():
         elif position in used_positions_user:
             print("Position already used. Try a different one\n")
             continue
-        elif position not in full_squares:
+        elif position not in attack_board:
             print("Position not available. Try a different one\n")
             continue
         else:
@@ -101,19 +100,23 @@ def combat(first_turn):
 def player_options():
     while True:
         print("\n(1): Attack")
-        print("\n(2): Show game board")
-        print("\n(3): Show own board")
+        print("\n(2): Show offensive board")
+        print("\n(3): Show defensive board")
         print("\n(4): Quit")
 
         option = input().strip()
         if option == "4":
             break
         elif option == "1":
-            user_select_position()
-            break
+            option = user_select_position()
+            if option == "Q":
+                continue
+            else:
+                break
         elif option == "2":
-            show_board(full_squares)
+            show_board(attack_board)
         elif option == "3":
+            print("\nDefensive board\n")
             show_own_board()
         else:
             print("\nPlease, select a valid option")
@@ -127,14 +130,17 @@ def user_select_position():
     while True:
         print("\nSelect a square to perform an attack")
         print("Press (Q) to go back")
-        show_board(available_squares_user)
+        show_board(attack_board)
+        #show_board(defensive_board_user)
         select = input().capitalize().strip()
-        print("\nYou have selected ",select)
         if select == "Q":
-            break
-        elif select not in available_squares_user:
+            #returns Q. It's checked in def player_options() to go back to the player options menu
+            return "Q"
+        #elif select not in defensive_board_user:
+        elif select not in attack_board or select in ["(-)","(X)"]:
             print("\nPlease select a valid option from the board")
         else:
+            print("\nYou have selected ",select)
             
             #The selected position gets send as an index
             attack(clean_squares.index(select),"Player",pc_positions)
@@ -145,12 +151,12 @@ def pc_select_position():
     print("\nIt's PC's turn...")
     time.sleep(2)
     while True:
-        position = rd.randint(0,len(full_squares) - 1)
+        position = rd.randint(0,len(attack_board) - 1)
         if clean_squares[position] in available_squares_pc:
-            break  
+            break    
     print("Your opponent has chosen: ",available_squares_pc[position])
     attack(position,"PC",player_positions)
-    show_board(full_squares)
+    show_board(attack_board)
 
 #Select = index of the selected position
 #positions = list of positions from the opposite player
@@ -159,41 +165,30 @@ def attack(select,player,positions):
         if clean_squares[select]  == position:
             if player == "Player":
                  print("Great! You just hit one of your opponent's ships")
-                 full_squares[select] = "(X)"
-                 available_squares_user[select] = "(X)"
+                 attack_board[select] = "(X)"
                  pc_positions.remove(position)
                  print("Your opponent has",len(pc_positions), "ship(s) left")
             else:
                  print("Oh no! One of your ships have been hit")
-                 full_squares[select] = "(*)"
                  available_squares_pc[select] = "(*)"
-                 available_squares_user[select] = "(*)"
+                 defensive_board_user[select] = "(*)"
                  player_positions.remove(position)
                  print("You have",len(player_positions),"ship(s) left")
             break
         if index == len(positions) - 1:
             print("No ship has been hit")
-
-            if full_squares[select] != "(*)" and full_squares[select] != "(X)":
+            if attack_board[select] != "(X)":
                 if player == "Player":
-                    available_squares_user[select] = "(-)"
-                    full_squares[select] = "(-)"
+                    attack_board[select] = "(-)"
                 else:
                     available_squares_pc[select] = "(-)"
-            elif full_squares[select] == "(X)":
-                if player == "Player":
-                    available_squares_user[select] = "(X)"
-                else:
-                    available_squares_pc[select] = "(X)"
-            elif full_squares[select] == "(*)":
-                if player == "Player":
-                    available_squares_user[select] = "(*)"
-                else:
-                    available_squares_pc[select] = "(*)"
-            
-
+            elif attack_board[select] == "(X)":
+                if player != "Player":
+                    available_squares_pc[select] = "(-)"
+                
 def show_board(board):
-    print()
+    if board == attack_board:
+        print("\nOffensive board\n")
     for index , square in enumerate(board):
         if (index + 1) % 8 != 0:
             print(square, end= " ")
@@ -201,7 +196,7 @@ def show_board(board):
             print(square)
 
 def show_own_board():
-    own_board = available_squares_user.copy()
+    own_board = defensive_board_user.copy()
     for position in player_positions:
         own_board[clean_squares.index(position)] = "[]"
         
@@ -260,11 +255,11 @@ def check_scores():
     return winner
 
 def clear():
-    full_squares.clear()
+    attack_board.clear()
     player_positions.clear()
     pc_positions.clear()
     available_squares_pc.clear()
-    available_squares_user.clear()
+    defensive_board_user.clear()
     
     generate_squares()
     generate_positions_pc()
